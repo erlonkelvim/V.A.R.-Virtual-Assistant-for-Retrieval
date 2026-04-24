@@ -1,0 +1,29 @@
+# Ambientes Virtuais
+.venv/
+venv/
+ENV/
+
+# Caches do Python e Ferramentas
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Dados e Modelos (Geralmente ignorados se forem grandes)
+# Descomente a linha abaixo se não quiser subir o dataset original
+# Brasileirao_Dataset/
+
+# Sistema e IDEs
+.DS_Store
+.vscode/
+.idea/
+
+# Arquivos de Lock (Opcional: uv.lock geralmente é commitado em projetos de aplicação)
+# mas se preferir reconstruir sempre, pode ignorar. Recomendo manter.
+# uv.lock
+
+# Variáveis de Ambiente
+.env
+.env.local
