@@ -9,9 +9,12 @@ authors = [
 dependencies = [
     "langchain",
     "langchain-community",
+    "langchain-experimental",
+    "langchain-ollama",
     "ollama",
     "pandas",
     "chromadb",
+    "tabulate",
 ]
 requires-python = ">=3.12"
 
@@ -19,6 +22,7 @@ requires-python = ">=3.12"
 dev = [
     "ruff",
     "pytest",
+    "ipykernel",
 ]
 
 [build-system]
