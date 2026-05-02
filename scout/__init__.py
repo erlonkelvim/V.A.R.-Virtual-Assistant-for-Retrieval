@@ -102,22 +102,40 @@ agent = create_pandas_dataframe_agent(
     prefix=agent_prefix
 )
 
-# --- FLUXO DE EXECUÇÃO ---
-try:
-    user_query = "entre 2010 e 2019, qual time teve o maior número de vitórias como visitante?"
-    
-    # 1. Tradução (L1)
-    english_query = translate_query(user_query)
-    
-    # 2. Arquitetura e Seleção de Contexto (L2)
-    technical_spec = architect_instruction(english_query)
-    print(f"\n[Especificação Técnica (L2)]:\n{technical_spec}\n")
-    
-    # 3. Execução (L3)
-    response = agent.invoke({"input": technical_spec})
-    
-    print("\n--- RESPOSTA FINAL ---")
-    print(response["output"])
+# --- LOOP INTERATIVO ---
+print("="*50)
+print("SCOUT BRASILEIRÃO - ANALISTA IA")
+print("Digite sua pergunta sobre o campeonato ou 'sair' para encerrar.")
+print("="*50)
 
-except Exception as e:
-    print(f"\nErro na execução: {e}")
+while True:
+    try:
+        user_query = input("\n> Pergunta: ")
+        
+        if user_query.lower() in ['sair', 'exit', 'quit']:
+            print("Encerrando Scout. Até logo!")
+            break
+        
+        if not user_query.strip():
+            continue
+
+        # 1. Tradução (L1)
+        english_query = translate_query(user_query)
+        
+        # 2. Arquitetura e Seleção de Contexto (L2)
+        technical_spec = architect_instruction(english_query)
+        print(f"\n[Especificação Técnica (L2)]:\n{technical_spec}\n")
+        
+        # 3. Execução (L3)
+        response = agent.invoke({"input": technical_spec})
+        
+        print("\n" + "="*20)
+        print("RESPOSTA FINAL:")
+        print(response["output"])
+        print("="*20)
+
+    except KeyboardInterrupt:
+        print("\nEncerrando...")
+        break
+    except Exception as e:
+        print(f"\nErro na execução: {e}")
