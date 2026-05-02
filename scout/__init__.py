@@ -11,7 +11,7 @@ full_df['data'] = pd.to_datetime(full_df['data'], dayfirst=True)
 # Instância do LLM (Llama 3 via Ollama)
 llm = OllamaLLM(model="llama3", temperature=0)
 
-# --- CONTEXTO COMPLETO DAS COLUNAS EM INGLÊS ---
+# --- SCHEMA ---
 FULL_COLUMN_DESCRIPTION = """
 - ID: Unique numerical identifier for the match.
 - rodada: Round number in which the match was played.
@@ -34,59 +34,63 @@ FULL_COLUMN_DESCRIPTION = """
 - visitante_Estado: State (UF) abbreviation of the away team.
 """
 
-# --- ETAPA 1: O REFINADOR ---
-def refine_query(user_question):
-    print(f"[*] Refinando pergunta: '{user_question}'...")
-    
+# --- ETAPA 1: O TRADUTOR (L1) ---
+def translate_query(user_input):
+    print(f"[*] L1: Traduzindo pergunta...")
+    template = "Translate the following request to plain English. Output ONLY the translation: {text}"
+    prompt = PromptTemplate.from_template(template)
+    chain = prompt | llm
+    return chain.invoke({"text": user_input}).strip()
+
+# --- ETAPA 2: O ARQUITETO / REFINADOR (L2) ---
+def architect_instruction(english_query):
+    print(f"[*] L2: Gerando lógica técnica (Texto puro)...")
     template = """
-    You are a Senior Data Architect. Your goal is to generate a PERFECT technical specification for a Pandas Analyst.
-
-    DATABASE SCHEMA:
-    {all_columns}
-
-    USER REQUEST: {question}
-
-    YOUR TASK:
-    1. LIST precisely which columns from the schema are needed.
-    2. DESCRIBE the logical filter for the requested years using the 'data' column.
-    3. EXPLAIN the calculation: how to identify the specific condition (e.g., Away Wins by checking if 'vencedor' == 'visitante').
-    4. COMMAND the analyst to group by team and find the result.
+    You are a Senior Data Architect. Use the provided Schema to create a technical specification for a Data Analyst.
 
     STRICT RULES:
-    - Language: English.
-    - NO code blocks.
-    - NO conversational filler.
-    - BE EXPLICIT: 'vencedor' contains the NAME of the team, not a boolean.
+    1. DO NOT use backticks (`) or markdown code blocks.
+    2. DO NOT write actual Python code snippets.
+    3. Use ONLY plain English text to describe the logic.
+    4. Define precisely how to identify an away win (vencedor equals visitante).
+
+    FULL SCHEMA:
+    {schema}
+
+    USER REQUEST: {query}
+
+    TASK:
+    1. Select ONLY the columns from the Schema that are strictly necessary to answer the request.
+    2. Provide the Name and Description for each selected column.
+    3. Define the precise logical steps (filters, aggregations).
+    4. Explicitly state that 'vencedor' is the NAME of the team (string comparison).
 
     OUTPUT FORMAT:
-    COLUMNS TO USE: [list here]
-    ANALYSIS STEPS: [step-by-step description here]
-    
-    REFINED SPECIFICATION:"""
+    REQUEST: [the improoved version of the user request as a question the agent need to answer]
+    REQUIRED COLUMNS: [List names and descriptions here]
+    ANALYSIS LOGIC: [Step-by-step instruction in English]
+    """
+    prompt = PromptTemplate.from_template(template)
+    chain = prompt | llm
+    return chain.invoke({"schema": FULL_COLUMN_DESCRIPTION, "query": english_query}).strip()
 
-    prompt_template = PromptTemplate.from_template(template)
-    chain = prompt_template | llm
-    
-    refined = chain.invoke({"all_columns": FULL_COLUMN_DESCRIPTION, "question": user_question})
-    return refined.split("REFINED SPECIFICATION:")[-1].strip()
-
-# --- ETAPA 2: O AGENTE EXECUTOR ---
+# --- ETAPA 3: O AGENTE EXECUTOR (L3) ---
 agent_prefix = """
-You are a high-precision Data Analyst. 
-Solve the technical specification using 'python_repl_ast' on the DataFrame 'df'.
+You are a Robotic Data Analyst. Solve the TECHNICAL SPECIFICATION using 'python_repl_ast'.
+YOU MUST ALWAYS use print() to see your results.
 
-RULES:
-1. Always check the column names in 'df' before processing.
-2. Use variables to store intermediate results (e.g., filtered_df).
-3. Your Final Answer must be based STRICTLY on the code output.
+CRITICAL RULES:
+1. TERMINATION: As soon as you find the answer in an 'Observation', you MUST provide the 'Final Answer' and STOP.
+2. NO REPETITION: Do not repeat thoughts or actions once you have the data.
+3. NO CHAT: Do not provide explanations, summaries, or conversational filler. Output ONLY the Final Answer after the observation.
+4. VARIABLE ASSIGNMENT: Assign filtered data to variables (e.g., filtered_df) to use them in the next steps.
 
 Format:
 Thought: [reasoning]
 Action: python_repl_ast
-Action Input: [code]
-Observation: [result]
-...
-Final Answer: [result]
+Action Input: [Python code with print()]
+Observation: [Result]
+Final Answer: [The result based on the observation]
 """
 
 agent = create_pandas_dataframe_agent(
@@ -100,14 +104,17 @@ agent = create_pandas_dataframe_agent(
 
 # --- FLUXO DE EXECUÇÃO ---
 try:
-    user_input = "entre 2010 e 2019, qual time teve o maior número de vitórias como visitante?"
+    user_query = "entre 2010 e 2019, qual time teve o maior número de vitórias como visitante?"
     
-    # 1. Refinamento (Prompt Engineer)
-    instruction = refine_query(user_input)
-    print(f"\n[Instrução Técnica]:\n{instruction}\n")
+    # 1. Tradução (L1)
+    english_query = translate_query(user_query)
     
-    # 2. Executar o Agente
-    response = agent.invoke({"input": instruction})
+    # 2. Arquitetura e Seleção de Contexto (L2)
+    technical_spec = architect_instruction(english_query)
+    print(f"\n[Especificação Técnica (L2)]:\n{technical_spec}\n")
+    
+    # 3. Execução (L3)
+    response = agent.invoke({"input": technical_spec})
     
     print("\n--- RESPOSTA FINAL ---")
     print(response["output"])
