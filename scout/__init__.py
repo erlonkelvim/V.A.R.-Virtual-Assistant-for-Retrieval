@@ -1,15 +1,24 @@
+from pathlib import Path
+from typing import Any, Dict
+
+import pandas as pd
 from langchain_experimental.agents import create_pandas_dataframe_agent
 from langchain_ollama import OllamaLLM
 from langchain_core.prompts import PromptTemplate
-import pandas as pd
+
+# --- CONFIGURAÇÃO DE CAMINHOS ---
+# Define o caminho base do projeto de forma dinâmica
+BASE_DIR: Path = Path(__file__).resolve().parent.parent
+DATA_PATH: Path = BASE_DIR / "Brasileirao_Dataset" / "campeonato-brasileiro-full.csv"
 
 # --- CONFIGURAÇÃO DE DADOS ---
 # Carregando o dataset completo do Brasileirão
-full_df = pd.read_csv('/Users/erlon/Scout/Brasileirao_Dataset/campeonato-brasileiro-full.csv')
+# Utilizamos tipagem explícita conforme manual da Proffer
+full_df: pd.DataFrame = pd.read_csv(DATA_PATH)
 full_df['data'] = pd.to_datetime(full_df['data'], dayfirst=True)
 
 # Instância do LLM (Llama 3 via Ollama)
-llm = OllamaLLM(model="llama3", temperature=0)
+llm: OllamaLLM = OllamaLLM(model="llama3", temperature=0)
 
 # --- SCHEMA ---
 FULL_COLUMN_DESCRIPTION = """
@@ -35,17 +44,24 @@ FULL_COLUMN_DESCRIPTION = """
 """
 
 # --- ETAPA 1: O TRADUTOR (L1) ---
-def translate_query(user_input):
+def translate_query(user_input: str) -> str:
+    """
+    Traduz a pergunta do usuário para inglês simples para melhorar a compreensão do LLM.
+    """
     print(f"[*] L1: Traduzindo pergunta...")
-    template = "Translate the following request to plain English. Output ONLY the translation: {text}"
-    prompt = PromptTemplate.from_template(template)
+    template: str = "Translate the following request to plain English. Output ONLY the translation: {text}"
+    prompt: PromptTemplate = PromptTemplate.from_template(template)
     chain = prompt | llm
-    return chain.invoke({"text": user_input}).strip()
+    result: Any = chain.invoke({"text": user_input})
+    return str(result).strip()
 
 # --- ETAPA 2: O ARQUITETO / REFINADOR (L2) ---
-def architect_instruction(english_query):
+def architect_instruction(english_query: str) -> str:
+    """
+    Gera uma especificação técnica detalhada baseada no schema para o agente executor.
+    """
     print(f"[*] L2: Gerando lógica técnica (Texto puro)...")
-    template = """
+    template: str = """
     You are a Senior Data Architect. Use the provided Schema to create a technical specification for a Data Analyst.
 
     STRICT RULES:
@@ -70,12 +86,13 @@ def architect_instruction(english_query):
     REQUIRED COLUMNS: [List names and descriptions here]
     ANALYSIS LOGIC: [Step-by-step instruction in English]
     """
-    prompt = PromptTemplate.from_template(template)
+    prompt: PromptTemplate = PromptTemplate.from_template(template)
     chain = prompt | llm
-    return chain.invoke({"schema": FULL_COLUMN_DESCRIPTION, "query": english_query}).strip()
+    result: Any = chain.invoke({"schema": FULL_COLUMN_DESCRIPTION, "query": english_query})
+    return str(result).strip()
 
 # --- ETAPA 3: O AGENTE EXECUTOR (L3) ---
-agent_prefix = """
+agent_prefix: str = """
 You are a Robotic Data Analyst. Solve the TECHNICAL SPECIFICATION using 'python_repl_ast'.
 YOU MUST ALWAYS use print() to see your results.
 
@@ -93,7 +110,9 @@ Observation: [Result]
 Final Answer: [The result based on the observation]
 """
 
-agent = create_pandas_dataframe_agent(
+# Inicializa o agente de pandas
+# allow_dangerous_code é necessário para execução de código local
+agent: Any = create_pandas_dataframe_agent(
     llm, 
     full_df, 
     verbose=True, 
@@ -102,40 +121,46 @@ agent = create_pandas_dataframe_agent(
     prefix=agent_prefix
 )
 
-# --- LOOP INTERATIVO ---
-print("="*50)
-print("SCOUT BRASILEIRÃO - ANALISTA IA")
-print("Digite sua pergunta sobre o campeonato ou 'sair' para encerrar.")
-print("="*50)
+def run_scout() -> None:
+    """
+    Loop principal de interação com o usuário para análise de dados do Brasileirão.
+    """
+    print("="*50)
+    print("SCOUT BRASILEIRÃO - ANALISTA IA")
+    print("Digite sua pergunta sobre o campeonato ou 'sair' para encerrar.")
+    print("="*50)
 
-while True:
-    try:
-        user_query = input("\n> Pergunta: ")
-        
-        if user_query.lower() in ['sair', 'exit', 'quit']:
-            print("Encerrando Scout. Até logo!")
+    while True:
+        try:
+            user_query: str = input("\n> Pergunta: ")
+            
+            if user_query.lower() in ['sair', 'exit', 'quit']:
+                print("Encerrando Scout. Até logo!")
+                break
+            
+            if not user_query.strip():
+                continue
+
+            # 1. Tradução (L1)
+            english_query: str = translate_query(user_query)
+            
+            # 2. Arquitetura e Seleção de Contexto (L2)
+            technical_spec: str = architect_instruction(english_query)
+            print(f"\n[Especificação Técnica (L2)]:\n{technical_spec}\n")
+            
+            # 3. Execução (L3)
+            response: Dict[str, Any] = agent.invoke({"input": technical_spec})
+            
+            print("\n" + "="*20)
+            print("RESPOSTA FINAL:")
+            print(response["output"])
+            print("="*20)
+
+        except KeyboardInterrupt:
+            print("\nEncerrando...")
             break
-        
-        if not user_query.strip():
-            continue
+        except Exception as e:
+            print(f"\nErro na execução: {e}")
 
-        # 1. Tradução (L1)
-        english_query = translate_query(user_query)
-        
-        # 2. Arquitetura e Seleção de Contexto (L2)
-        technical_spec = architect_instruction(english_query)
-        print(f"\n[Especificação Técnica (L2)]:\n{technical_spec}\n")
-        
-        # 3. Execução (L3)
-        response = agent.invoke({"input": technical_spec})
-        
-        print("\n" + "="*20)
-        print("RESPOSTA FINAL:")
-        print(response["output"])
-        print("="*20)
-
-    except KeyboardInterrupt:
-        print("\nEncerrando...")
-        break
-    except Exception as e:
-        print(f"\nErro na execução: {e}")
+if __name__ == "__main__":
+    run_scout()
