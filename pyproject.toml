@@ -10,11 +10,11 @@ dependencies = [
     "langchain",
     "langchain-community",
     "langchain-experimental",
+    "langchain-google-genai",
     "langchain-ollama",
     "langchain-core",
-    "ollama",
     "pandas",
-    "chromadb",
+    "python-dotenv",
     "tabulate",
 ]
 requires-python = ">=3.12"
