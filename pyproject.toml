@@ -1,5 +1,5 @@
 [project]
-name = "scout"
+name = "VAR"
 version = "0.1.0"
 description = "Análise de dados do Brasileirão com LangChain e Llama"
 readme = "README.md"

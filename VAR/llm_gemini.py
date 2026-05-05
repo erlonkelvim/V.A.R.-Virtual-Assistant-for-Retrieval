@@ -125,7 +125,8 @@ def run_scout() -> None:
     Loop principal de interação com o usuário.
     """
     print("="*50)
-    print("SCOUT BRASILEIRÃO - ANALISTA IA (Powered by Gemini 2.5 Flash)")
+    print("V.A.R. — Virtual Assistant for Retrieval")
+    print("Olá, eu sou o V.A.R., seu assistente de recuperação de dados do Brasileirão")
     print("Digite sua pergunta ou 'sair' para encerrar.")
     print("="*50)
 
