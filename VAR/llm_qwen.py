@@ -21,7 +21,7 @@ atexit.register(readline.write_history_file, histfile)
 
 # --- CONFIGURAÇÃO DE CAMINHOS ---
 BASE_DIR: Path = Path(__file__).resolve().parent.parent
-DATA_PATH: Path = BASE_DIR / "Brasileirao_Dataset" / "campeonato-brasileiro-full.csv"
+DATA_PATH: Path = BASE_DIR / "VAR" / "data" / "campeonato-brasileiro-full.csv"
 
 # --- CONFIGURAÇÃO DE DADOS ---
 # Carregamos e garantimos que a coluna de rodada tenha o nome correto
@@ -145,7 +145,7 @@ def run_scout() -> None:
             if not user_query.strip(): continue
 
             technical_spec: str = architect_instruction(user_query)
-            print(f"\n[Especificação Técnica (L2)]:\n{technical_spec}\n")
+            print(f"\n{technical_spec}")
             
             response: Dict[str, Any] = agent.invoke({"input": technical_spec})
             print(f"\nRESPOSTA FINAL:\n{response['output']}\n" + "="*20)

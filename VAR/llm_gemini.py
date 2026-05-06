@@ -13,7 +13,7 @@ load_dotenv()
 
 # --- CONFIGURAÇÃO DE CAMINHOS ---
 BASE_DIR: Path = Path(__file__).resolve().parent.parent
-DATA_PATH: Path = BASE_DIR / "Brasileirao_Dataset" / "campeonato-brasileiro-full.csv"
+DATA_PATH: Path = BASE_DIR / "VAR" / "data" / "campeonato-brasileiro-full.csv"
 
 # --- CONFIGURAÇÃO DE DADOS ---
 full_df: pd.DataFrame = pd.read_csv(DATA_PATH)
@@ -138,7 +138,7 @@ def run_scout() -> None:
 
             # Gera especificação técnica (já traduzida)
             technical_spec: str = architect_instruction(user_query)
-            print(f"\n[Especificação Técnica]:\n{technical_spec}\n")
+            print(f"\n{technical_spec}")
             
             # Executa
             response: Dict[str, Any] = agent.invoke({"input": technical_spec})

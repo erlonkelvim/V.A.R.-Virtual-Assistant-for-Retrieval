@@ -21,7 +21,7 @@ atexit.register(readline.write_history_file, histfile)
 
 # --- CONFIGURAÇÃO DE CAMINHOS ---
 BASE_DIR: Path = Path(__file__).resolve().parent.parent.parent
-DATA_PATH: Path = BASE_DIR / "Brasileirao_Dataset" / "campeonato-brasileiro-full.csv"
+DATA_PATH: Path = BASE_DIR / "VAR" / "data" / "campeonato-brasileiro-full.csv"
 
 # --- CONFIGURAÇÃO DE DADOS ---
 # Carregamos e garantimos que a coluna de rodada tenha o nome correto
@@ -133,7 +133,8 @@ def run_scout() -> None:
     Loop principal de interação com o usuário para análise de dados do Brasileirão.
     """
     print("="*50)
-    print("SCOUT BRASILEIRÃO - ANALISTA IA (GRANITE LOCAL)")
+    print("V.A.R. — Virtual Assistant for Retrieval")
+    print("Olá, eu sou o V.A.R., seu assistente de recuperação de dados do Brasileirão")
     print("Digite sua pergunta sobre o campeonato ou 'sair' para encerrar.")
     print("="*50)
 
@@ -144,7 +145,7 @@ def run_scout() -> None:
             if not user_query.strip(): continue
 
             technical_spec: str = architect_instruction(user_query)
-            print(f"\n[Especificação Técnica (L2)]:\n{technical_spec}\n")
+            print(f"\n{technical_spec}")
             
             response: Dict[str, Any] = agent.invoke({"input": technical_spec})
             print(f"\nRESPOSTA FINAL:\n{response['output']}\n" + "="*20)
