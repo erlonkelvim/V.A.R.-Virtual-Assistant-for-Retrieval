@@ -68,3 +68,8 @@ O assistente tem acesso aos seguintes dados na pasta `Brasileirao_Dataset/`:
 ## 💡 Dicas de Uso
 *   Seja específico nas datas: "Entre 2010 e 2019, qual time teve o maior número de vitórias como visitante?"
 *   O modelo **Granite** é o "braço direito" deste projeto por ser resiliente e seguir rigorosamente as instruções de filtragem de dados.
+
+## Créditos e Agradecimentos
+
+Este projeto utiliza o conjunto de dados do [Brasileirao_Dataset](https://github.com/adaoduque/Brasileirao_Dataset), mantido por [@adaoduque](https://github.com/adaoduque). 
+Agradeço imensamente pelo esforço em organizar e disponibilizar esses dados para a comunidade.
